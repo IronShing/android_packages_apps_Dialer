@@ -82,6 +82,13 @@
         android:title="@string/call_recording_category_title"
         app:iconSpaceReserved="false">
 
+        <SwitchPreference
+            android:defaultValue="true"
+            android:key="call_recording_auto"
+            android:summary="@string/call_recording_auto_summary"
+            android:title="@string/call_recording_auto_title"
+            app:iconSpaceReserved="false" />
+
         <ListPreference
             android:defaultValue="0"
             android:entries="@array/call_recording_encoder_entries"

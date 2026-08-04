@@ -93,17 +93,9 @@ public class CallRecorder implements CallList.Listener {
   }
 
   public boolean canRecordInCurrentCountry() {
-      if (!isEnabled()) {
-          return false;
-      }
-      if (RECORD_ALLOWED_STATE_BY_COUNTRY.isEmpty()) {
-          loadAllowedStates();
-      }
-
-      String currentCountryIso = GeoUtil.getCurrentCountryIso(context);
-      Boolean allowedState = RECORD_ALLOWED_STATE_BY_COUNTRY.get(currentCountryIso);
-
-      return allowedState != null && allowedState;
+      // NX809J: call recording opened for ALL countries
+      // (dropped the RECORD_ALLOWED_STATE_BY_COUNTRY allow-list gate).
+      return isEnabled();
   }
 
   private CallRecorder() {
