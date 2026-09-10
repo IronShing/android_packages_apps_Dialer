@@ -20,7 +20,9 @@ package com.android.incallui.call;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.content.res.XmlResourceParser;
 import android.os.Handler;
 import android.os.IBinder;
@@ -29,6 +31,8 @@ import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Toast;
+
+import androidx.preference.PreferenceManager;
 
 import com.android.dialer.R;
 import com.android.dialer.callrecord.CallRecording;
@@ -59,6 +63,7 @@ public class CallRecorder implements CallList.Listener {
   public static final String[] REQUIRED_PERMISSIONS = new String[] {
     android.Manifest.permission.RECORD_AUDIO
   };
+  private static final String PREF_AUTO_RECORD_CALLS = "call_recording_auto";
   private static final HashMap<String, Boolean> RECORD_ALLOWED_STATE_BY_COUNTRY = new HashMap<>();
 
   private static CallRecorder instance = null;
@@ -73,6 +78,10 @@ public class CallRecorder implements CallList.Listener {
     @Override
     public void onServiceConnected(ComponentName name, IBinder service) {
       CallRecorder.this.service = ICallRecorderService.Stub.asInterface(service);
+      // NX809J: the bind is asynchronous, so the call is usually already active by the
+      // time we get here — start the automatic recording now rather than relying on a
+      // later UI state change.
+      maybeAutoStartRecording(CallList.getInstance());
     }
 
     @Override
@@ -226,8 +235,38 @@ public class CallRecorder implements CallList.Listener {
           // on hold, so stop the recording.
           finishRecording();
         }
+      } else {
+        maybeAutoStartRecording(callList);
       }
     }
+  }
+
+  /**
+   * NX809J: automatic call recording, driven from the call list rather than the in-call UI so
+   * it also fires when the call was answered from the notification (no InCallActivity) and
+   * once the recorder service finishes binding. Reads the "Auto-record calls" switch from the
+   * device-protected preferences that SoundSettingsFragment writes to.
+   */
+  public void maybeAutoStartRecording(CallList callList) {
+    if (context == null || service == null || callList == null || isRecording()) {
+      return;
+    }
+    DialerCall call = callList.getActiveCall();
+    if (call == null || !canRecordInCurrentCountry()) {
+      return;
+    }
+    SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(
+        context.createDeviceProtectedStorageContext());
+    if (!prefs.getBoolean(PREF_AUTO_RECORD_CALLS, true)) {
+      return;
+    }
+    for (String p : REQUIRED_PERMISSIONS) {
+      if (context.checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) {
+        return;
+      }
+    }
+    Log.i(TAG, "auto-starting call recording for " + call.getNumber());
+    startRecording(call.getNumber(), call.getCreationTimeMillis());
   }
 
   @Override

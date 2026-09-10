@@ -71,7 +71,6 @@ public class CallButtonPresenter
 
   private static final String KEY_RECORDING_WARNING_PRESENTED = "recording_warning_presented";
   // NX809J: auto call recording preference key (default on).
-  private static final String PREF_AUTO_RECORD_CALLS = "call_recording_auto";
 
   private final Context context;
   private InCallButtonUi inCallButtonUi;
@@ -337,26 +336,9 @@ public class CallButtonPresenter
     }
   }
 
-  /**
-   * NX809J: auto call recording — start recording automatically as soon as a call becomes
-   * active, when the "Auto-record calls" setting is on (default) and recording is possible.
-   * Skips silently if permissions aren't granted (no mid-call dialog).
-   */
+  /** NX809J: auto call recording now lives in {@link CallRecorder}; this is only a nudge. */
   private void maybeAutoStartRecording() {
-    if (call == null || context == null) {
-      return;
-    }
-    boolean autoRecord = PreferenceManager.getDefaultSharedPreferences(context)
-        .getBoolean(PREF_AUTO_RECORD_CALLS, true);
-    if (!autoRecord) {
-      return;
-    }
-    CallRecorder recorder = CallRecorder.getInstance();
-    if (recorder.canRecordInCurrentCountry()
-        && !recorder.isRecording()
-        && hasAllPermissions(CallRecorder.REQUIRED_PERMISSIONS)) {
-      recorder.startRecording(call.getNumber(), call.getCreationTimeMillis());
-    }
+    CallRecorder.getInstance().maybeAutoStartRecording(CallList.getInstance());
   }
 
   private boolean hasAllPermissions(String[] permissions) {
