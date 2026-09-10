@@ -56,6 +56,8 @@ public class NotificationBroadcastReceiver extends BroadcastReceiver {
       "com.android.incallui.ACTION_ANSWER_VIDEO_INCOMING_CALL";
   public static final String ACTION_ANSWER_VOICE_INCOMING_CALL =
       "com.android.incallui.ACTION_ANSWER_VOICE_INCOMING_CALL";
+  public static final String ACTION_ANSWER_SPEAKER_INCOMING_CALL =
+      "com.android.incallui.ACTION_ANSWER_SPEAKER_INCOMING_CALL";
   public static final String ACTION_ACCEPT_VIDEO_UPGRADE_REQUEST =
       "com.android.incallui.ACTION_ACCEPT_VIDEO_UPGRADE_REQUEST";
   public static final String ACTION_DECLINE_VIDEO_UPGRADE_REQUEST =
@@ -81,6 +83,12 @@ public class NotificationBroadcastReceiver extends BroadcastReceiver {
       answerIncomingCall(VideoProfile.STATE_BIDIRECTIONAL, context);
     } else if (action.equals(ACTION_ANSWER_VOICE_INCOMING_CALL)) {
       answerIncomingCall(VideoProfile.STATE_AUDIO_ONLY, context);
+    } else if (action.equals(ACTION_ANSWER_SPEAKER_INCOMING_CALL)) {
+      // Answer the voice call, then keep the audio route on the speaker while the call
+      // connects (a connected Bluetooth headset would otherwise take the route back once
+      // its link comes up after the call goes active).
+      answerIncomingCall(VideoProfile.STATE_AUDIO_ONLY, context);
+      SpeakerAnswerHelper.request();
     } else if (action.equals(ACTION_DECLINE_INCOMING_CALL)) {
       declineIncomingCall();
     } else if (action.equals(ACTION_HANG_UP_ONGOING_CALL)) {
