@@ -24,6 +24,7 @@ import static com.android.dialer.app.DevicePolicyResources.NOTIFICATION_WIFI_WOR
 import static com.android.incallui.NotificationBroadcastReceiver.ACTION_ACCEPT_VIDEO_UPGRADE_REQUEST;
 import static com.android.incallui.NotificationBroadcastReceiver.ACTION_ANSWER_VIDEO_INCOMING_CALL;
 import static com.android.incallui.NotificationBroadcastReceiver.ACTION_ANSWER_VOICE_INCOMING_CALL;
+import static com.android.incallui.NotificationBroadcastReceiver.ACTION_ANSWER_SPEAKER_INCOMING_CALL;
 import static com.android.incallui.NotificationBroadcastReceiver.ACTION_DECLINE_INCOMING_CALL;
 import static com.android.incallui.NotificationBroadcastReceiver.ACTION_DECLINE_VIDEO_UPGRADE_REQUEST;
 import static com.android.incallui.NotificationBroadcastReceiver.ACTION_HANG_UP_ONGOING_CALL;
@@ -424,6 +425,7 @@ public class StatusBarNotifier
         addVideoCallAction(builder);
       } else {
         addAnswerAction(builder);
+        addAnswerSpeakerAction(builder);
       }
     }
   }
@@ -782,6 +784,21 @@ public class StatusBarNotifier
                 getActionText(
                     R.string.notification_action_answer, R.color.notification_action_accept),
                 answerVoicePendingIntent)
+            .build());
+  }
+
+  private void addAnswerSpeakerAction(Notification.Builder builder) {
+    LogUtil.d(
+        "StatusBarNotifier.addAnswerSpeakerAction",
+        "will show \"answer on speaker\" action in the incoming call Notification");
+    PendingIntent answerSpeakerPendingIntent =
+        createNotificationPendingIntent(context, ACTION_ANSWER_SPEAKER_INCOMING_CALL);
+    builder.addAction(
+        new Notification.Action.Builder(
+                Icon.createWithResource(context, R.drawable.quantum_ic_volume_up_vd_theme_24),
+                getActionText(
+                    R.string.notification_action_answer_speaker, R.color.notification_action_accept),
+                answerSpeakerPendingIntent)
             .build());
   }
 
