@@ -80,14 +80,17 @@ public class NotificationBroadcastReceiver extends BroadcastReceiver {
 
     // TODO: Commands of this nature should exist in the CallList.
     if (action.equals(ACTION_ANSWER_VIDEO_INCOMING_CALL)) {
-      answerIncomingCall(VideoProfile.STATE_BIDIRECTIONAL, context);
+      answerIncomingCall(VideoProfile.STATE_BIDIRECTIONAL, context, false /* stayOnScreen */);
     } else if (action.equals(ACTION_ANSWER_VOICE_INCOMING_CALL)) {
-      answerIncomingCall(VideoProfile.STATE_AUDIO_ONLY, context);
+      answerIncomingCall(VideoProfile.STATE_AUDIO_ONLY, context, false /* stayOnScreen */);
     } else if (action.equals(ACTION_ANSWER_SPEAKER_INCOMING_CALL)) {
       // Answer the voice call, then keep the audio route on the speaker while the call
       // connects (a connected Bluetooth headset would otherwise take the route back once
       // its link comes up after the call goes active).
-      answerIncomingCall(VideoProfile.STATE_AUDIO_ONLY, context);
+      // stayOnScreen=true: answer in the background and keep the user on whatever screen
+      // they were on. The whole point of "Answer on speaker" is to not be pulled into the
+      // full call page; the ongoing-call notification remains to return to the call.
+      answerIncomingCall(VideoProfile.STATE_AUDIO_ONLY, context, true /* stayOnScreen */);
       SpeakerAnswerHelper.request();
     } else if (action.equals(ACTION_DECLINE_INCOMING_CALL)) {
       declineIncomingCall();
@@ -152,7 +155,7 @@ public class NotificationBroadcastReceiver extends BroadcastReceiver {
     }
   }
 
-  private void answerIncomingCall(int videoState, @NonNull Context context) {
+  private void answerIncomingCall(int videoState, @NonNull Context context, boolean stayOnScreen) {
     CallList callList = InCallPresenter.getInstance().getCallList();
     if (callList == null) {
       StatusBarNotifier.clearAllCallNotifications();
@@ -166,12 +169,12 @@ public class NotificationBroadcastReceiver extends BroadcastReceiver {
             new FutureCallback<Void>() {
               @Override
               public void onSuccess(Void result) {
-                answerIncomingCallCallback(call, videoState);
+                answerIncomingCallCallback(call, videoState, stayOnScreen);
               }
 
               @Override
               public void onFailure(Throwable t) {
-                answerIncomingCallCallback(call, videoState);
+                answerIncomingCallCallback(call, videoState, stayOnScreen);
                 // TODO(erfanian): Enumerate all error states and specify recovery strategies.
                 throw new RuntimeException("Failed to successfully complete pre call tasks.", t);
               }
@@ -181,9 +184,15 @@ public class NotificationBroadcastReceiver extends BroadcastReceiver {
     }
   }
 
-  private void answerIncomingCallCallback(@NonNull DialerCall call, int videoState) {
+  private void answerIncomingCallCallback(
+      @NonNull DialerCall call, int videoState, boolean stayOnScreen) {
     call.answer(videoState);
-    InCallPresenter.getInstance().showInCall(false /* showDialpad */, false /* newOutgoingCall */);
+    // stayOnScreen (Answer on speaker): do NOT foreground the in-call page; leave the user on
+    // their current screen. The call runs in InCallService and auto-record (service-based) is
+    // unaffected. The ongoing-call notification is still posted to return to the call.
+    if (!stayOnScreen) {
+      InCallPresenter.getInstance().showInCall(false /* showDialpad */, false /* newOutgoingCall */);
+    }
   }
 
   private void declineIncomingCall() {
