@@ -37,7 +37,9 @@ import java.util.Set;
 /** Fragment for the in call buttons (mute, speaker, ect.). */
 public class InCallButtonGridFragment extends Fragment {
 
-  private static final int BUTTON_COUNT = 6;
+  // NX809J: 3 rows (was 6) so Add call gets a slot next to Video call / Hold / Record.
+  private static final int BUTTON_COUNT = 9;
+  private static final int BASE_BUTTON_COUNT = 6;
   private static final int BUTTONS_PER_ROW = 3;
 
   private final CheckableLabeledButton[] buttons = new CheckableLabeledButton[BUTTON_COUNT];
@@ -66,6 +68,9 @@ public class InCallButtonGridFragment extends Fragment {
     buttons[3] = ((CheckableLabeledButton) view.findViewById(R.id.incall_fourth_button));
     buttons[4] = ((CheckableLabeledButton) view.findViewById(R.id.incall_fifth_button));
     buttons[5] = ((CheckableLabeledButton) view.findViewById(R.id.incall_sixth_button));
+    buttons[6] = ((CheckableLabeledButton) view.findViewById(R.id.incall_seventh_button));
+    buttons[7] = ((CheckableLabeledButton) view.findViewById(R.id.incall_eighth_button));
+    buttons[8] = ((CheckableLabeledButton) view.findViewById(R.id.incall_ninth_button));
 
     return view;
   }
@@ -122,10 +127,12 @@ public class InCallButtonGridFragment extends Fragment {
 
     for (int i = 0; i < BUTTON_COUNT; ++i) {
       if (i >= buttonsToPlace.size()) {
-        buttons[i].setVisibility(View.INVISIBLE);
+        // Third-row cells collapse (GONE) when unused so the grid keeps its stock height.
+        buttons[i].setVisibility(i >= BASE_BUTTON_COUNT ? View.GONE : View.INVISIBLE);
         continue;
       }
       @InCallButtonIds int button = buttonsToPlace.get(i);
+      buttons[i].setVisibility(View.VISIBLE);
       buttonGridListener.getButtonController(button).setButton(buttons[i]);
     }
 
