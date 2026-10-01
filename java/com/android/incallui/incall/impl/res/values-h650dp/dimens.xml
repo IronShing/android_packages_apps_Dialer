@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NX809J: tall screens get a third row of in-call buttons (Add call no longer
+     loses its slot to Video call / Hold). -->
+<resources>
+  <integer name="incall_num_rows">3</integer>
+</resources>

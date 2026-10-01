@@ -43,6 +43,7 @@ import com.android.dialer.common.concurrent.DefaultFutureCallback;
 import com.android.dialer.common.concurrent.DialerExecutorComponent;
 import com.android.dialer.common.concurrent.DialerFutureSerializer;
 import com.android.dialer.common.database.Selection;
+import com.android.dialer.dialhistory.DialHistory;
 import com.android.dialer.smartdial.util.SmartDialNameMatcher;
 import com.android.dialer.smartdial.util.SmartDialPrefix;
 import com.android.dialer.util.PermissionsUtil;
@@ -51,9 +52,11 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * Database helper for smart dial. Designed as a singleton to make sure there is only one access
@@ -83,6 +86,8 @@ public class DialerDatabaseHelper extends SQLiteOpenHelper {
 
   private static final String DATABASE_VERSION_PROPERTY = "database_version";
   private static final int MAX_ENTRIES = 20;
+  /** Upper bound on matched contacts ranked by dial history before the list is cut to MAX_ENTRIES. */
+  private static final int MAX_SCANNED_CONTACTS = 200;
 
   private final Context context;
   private final DialerFutureSerializer dialerFutureSerializer = new DialerFutureSerializer();
@@ -887,10 +892,11 @@ public class DialerDatabaseHelper extends SQLiteOpenHelper {
       final int columnLookupKey = 5;
       final int columnCarrierPresence = 6;
 
-      final Set<ContactMatch> duplicates = new HashSet<>();
-      int counter = 0;
-      /** Iterates the cursor to find top contact suggestions without duplication. */
-      while ((cursor.moveToNext()) && (counter < MAX_ENTRIES)) {
+      // One entry per contact. Every matching number is kept so the dialed-most-recently one
+      // can be chosen below; contacts are then ordered by how often they were dialed.
+      final DialHistory history = DialHistory.get(context);
+      final Map<ContactMatch, MatchGroup> groups = new LinkedHashMap<>();
+      while ((cursor.moveToNext()) && (groups.size() < MAX_SCANNED_CONTACTS)) {
         if (cursor.isNull(columnDataId)) {
           LogUtil.i(
               "DialerDatabaseHelper.getLooseMatches",
@@ -905,29 +911,36 @@ public class DialerDatabaseHelper extends SQLiteOpenHelper {
         final String lookupKey = cursor.getString(columnLookupKey);
         final int carrierPresence = cursor.getInt(columnCarrierPresence);
 
-        /**
-         * If a contact already exists and another phone number of the contact is being processed,
-         * skip the second instance.
-         */
         final ContactMatch contactMatch = new ContactMatch(lookupKey, id);
-        if (duplicates.contains(contactMatch)) {
+        MatchGroup group = groups.get(contactMatch);
+        final boolean nameMatches =
+            group != null ? group.nameMatches : nameMatcher.matches(context, displayName);
+        final boolean numberMatches =
+            nameMatches || (nameMatcher.matchesNumber(context, phoneNumber, query) != null);
+        if (!numberMatches) {
           continue;
         }
-
-        /**
-         * If the contact has either the name or number that matches the query, add to the result.
-         */
-        final boolean nameMatches = nameMatcher.matches(context, displayName);
-        final boolean numberMatches =
-            (nameMatcher.matchesNumber(context, phoneNumber, query) != null);
-        if (nameMatches || numberMatches) {
-          /** If a contact has not been added, add it to the result and the hash set. */
-          duplicates.add(contactMatch);
-          result.add(
-              new ContactNumber(
-                  id, dataID, displayName, phoneNumber, lookupKey, photoId, carrierPresence));
-          counter++;
+        if (group == null) {
+          group = new MatchGroup(nameMatches);
+          groups.put(contactMatch, group);
         }
+        group.add(
+            new ContactNumber(
+                id, dataID, displayName, phoneNumber, lookupKey, photoId, carrierPresence),
+            history.rank(phoneNumber));
+      }
+      final List<MatchGroup> ranked = new ArrayList<>(groups.values());
+      // Stable: contacts with equal history keep the smart-dial order (starred, name, ...).
+      Collections.sort(
+          ranked,
+          (a, b) -> {
+            if (a.count != b.count) {
+              return Integer.compare(b.count, a.count);
+            }
+            return Long.compare(b.lastTime, a.lastTime);
+          });
+      for (int i = 0; i < ranked.size() && i < MAX_ENTRIES; i++) {
+        result.add(ranked.get(i).best);
       }
     } finally {
       cursor.close();
@@ -1202,6 +1215,29 @@ public class DialerDatabaseHelper extends SQLiteOpenHelper {
   }
 
   /** Data format for finding duplicated contacts. */
+  /** All numbers of one contact that matched the query, plus their combined dial history. */
+  private static class MatchGroup {
+    final boolean nameMatches;
+    ContactNumber best;
+    long bestLastTime;
+    int count;
+    long lastTime;
+
+    MatchGroup(boolean nameMatches) {
+      this.nameMatches = nameMatches;
+    }
+
+    void add(ContactNumber number, DialHistory.Rank rank) {
+      count += rank.count;
+      lastTime = Math.max(lastTime, rank.lastTime);
+      // The number dialed most recently wins; without history the first (primary) one stays.
+      if (best == null || (!rank.isEmpty() && rank.lastTime > bestLastTime)) {
+        best = number;
+        bestLastTime = rank.lastTime;
+      }
+    }
+  }
+
   private static class ContactMatch {
 
     private final String lookupKey;

@@ -17,4 +17,6 @@
 <resources>
   <!-- Label for a list of all contacts on device. [CHAR LIMIT=30]-->
   <string name="all_contacts">All contacts</string>
+  <!-- Header shown above the most-dialed contacts when the search box is empty. [CHAR LIMIT=40] -->
+  <string name="frequently_called">Frequently called</string>
 </resources>
