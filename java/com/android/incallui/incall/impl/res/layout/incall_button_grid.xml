@@ -73,5 +73,41 @@
       tools:background="#FFFF0000"
       tools:layout_height="@dimen/tools_button_height"
       tools:layout_width="@dimen/incall_labeled_button_size"/>
+    <!-- NX809J: third row so Add call / Hold / Video call no longer fight for the same slot. -->
+    <com.android.incallui.incall.impl.CheckableLabeledButton
+      android:id="@+id/incall_seventh_button"
+      android:layout_width="0dp"
+      android:layout_columnWeight="1"
+      android:layout_marginTop="@dimen/incall_button_vertical_padding"
+      android:gravity="center"
+      android:visibility="gone"
+      app:incall_labelText="@string/incall_label_add_call"
+      tools:background="#FFFF0000"
+      tools:layout_height="@dimen/tools_button_height"
+      tools:layout_width="@dimen/incall_labeled_button_size"/>
+    <!-- NX809J: third row so Add call / Hold / Video call no longer fight for the same slot. -->
+    <com.android.incallui.incall.impl.CheckableLabeledButton
+      android:id="@+id/incall_eighth_button"
+      android:layout_width="0dp"
+      android:layout_columnWeight="1"
+      android:layout_marginTop="@dimen/incall_button_vertical_padding"
+      android:gravity="center"
+      android:visibility="gone"
+      app:incall_labelText="@string/incall_label_hold"
+      tools:background="#FFFF0000"
+      tools:layout_height="@dimen/tools_button_height"
+      tools:layout_width="@dimen/incall_labeled_button_size"/>
+    <!-- NX809J: third row so Add call / Hold / Video call no longer fight for the same slot. -->
+    <com.android.incallui.incall.impl.CheckableLabeledButton
+      android:id="@+id/incall_ninth_button"
+      android:layout_width="0dp"
+      android:layout_columnWeight="1"
+      android:layout_marginTop="@dimen/incall_button_vertical_padding"
+      android:gravity="center"
+      android:visibility="gone"
+      app:incall_labelText="@string/incall_label_videocall"
+      tools:background="#FFFF0000"
+      tools:layout_height="@dimen/tools_button_height"
+      tools:layout_width="@dimen/incall_labeled_button_size"/>
   </GridLayout>
 </FrameLayout>
