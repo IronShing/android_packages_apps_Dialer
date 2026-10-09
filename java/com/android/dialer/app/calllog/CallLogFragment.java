@@ -69,6 +69,7 @@ import com.android.dialer.phonenumbercache.ContactInfoHelper;
 import com.android.dialer.util.PermissionsUtil;
 import com.android.dialer.widget.EmptyContentView;
 import com.android.dialer.widget.EmptyContentView.OnEmptyViewActionButtonClickedListener;
+import com.android.dialer.widget.SwipeToActHelper;
 
 import java.util.Arrays;
 
@@ -342,6 +343,7 @@ public class CallLogFragment extends Fragment
             new FilteredNumberAsyncQueryHandler(requireActivity()),
             activityType);
     recyclerView.setAdapter(adapter);
+    SwipeToActHelper.attach(recyclerView);
     if (adapter.getOnScrollListener() != null) {
       recyclerView.addOnScrollListener(adapter.getOnScrollListener());
     }

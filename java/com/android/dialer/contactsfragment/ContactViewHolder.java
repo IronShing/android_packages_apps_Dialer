@@ -30,9 +30,11 @@ import com.android.dialer.R;
 import com.android.dialer.common.Assert;
 import com.android.dialer.contactsfragment.ContactsFragment.OnContactSelectedListener;
 import com.android.dialer.widget.BidiTextView;
+import com.android.dialer.widget.SwipeToActHelper;
 
 /** View holder for a contact. */
-final class ContactViewHolder extends RecyclerView.ViewHolder implements OnClickListener {
+final class ContactViewHolder extends RecyclerView.ViewHolder
+    implements OnClickListener, SwipeToActHelper.Target {
 
   private final TextView header;
   private final BidiTextView name;
@@ -82,6 +84,26 @@ final class ContactViewHolder extends RecyclerView.ViewHolder implements OnClick
 
   public TextView getHeaderView() {
     return header;
+  }
+
+  @Override
+  public boolean canSwipeCall() {
+    return contactId > 0;
+  }
+
+  @Override
+  public boolean canSwipeMessage() {
+    return contactId > 0;
+  }
+
+  @Override
+  public void onSwipeCall() {
+    ContactSwipeActions.run(itemView.getContext(), contactId, true);
+  }
+
+  @Override
+  public void onSwipeMessage() {
+    ContactSwipeActions.run(itemView.getContext(), contactId, false);
   }
 
   @Override

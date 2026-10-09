@@ -51,6 +51,7 @@ import com.android.dialer.util.IntentUtil;
 import com.android.dialer.util.PermissionsUtil;
 import com.android.dialer.widget.EmptyContentView;
 import com.android.dialer.widget.EmptyContentView.OnEmptyViewActionButtonClickedListener;
+import com.android.dialer.widget.SwipeToActHelper;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -175,6 +176,7 @@ public class ContactsFragment extends Fragment
         new ContactsAdapter(
             getContext(), header, FragmentUtils.getParent(this, OnContactSelectedListener.class));
     recyclerView.setAdapter(adapter);
+    SwipeToActHelper.attach(recyclerView);
     manager =
         new LinearLayoutManager(getContext()) {
           @Override

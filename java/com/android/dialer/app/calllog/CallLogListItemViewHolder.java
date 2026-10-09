@@ -79,6 +79,7 @@ import com.android.dialer.phonenumbercache.CachedNumberLookupService;
 import com.android.dialer.phonenumbercache.ContactInfo;
 import com.android.dialer.phonenumbercache.PhoneNumberCache;
 import com.android.dialer.phonenumberutil.PhoneNumberHelper;
+import com.android.dialer.widget.SwipeToActHelper;
 import com.android.dialer.telecom.TelecomUtil;
 import com.android.dialer.util.CallUtil;
 import com.android.dialer.util.DialerUtils;
@@ -94,7 +95,7 @@ import java.lang.ref.WeakReference;
  * CallLogAdapter.
  */
 public final class CallLogListItemViewHolder extends RecyclerView.ViewHolder
-    implements View.OnClickListener,
+    implements SwipeToActHelper.Target, View.OnClickListener,
         View.OnLongClickListener,
         MenuItem.OnMenuItemClickListener,
         View.OnCreateContextMenuListener {
@@ -812,6 +813,47 @@ public final class CallLogListItemViewHolder extends RecyclerView.ViewHolder
         cachedNumberLookupService != null && cachedNumberLookupService.isBusiness(info.sourceType),
         numberPresentation,
         false);
+  }
+
+  @Override
+  public boolean canSwipeCall() {
+    return PhoneNumberHelper.canPlaceCallsTo(number, numberPresentation);
+  }
+
+  @Override
+  public boolean canSwipeMessage() {
+    return PhoneNumberHelper.canPlaceCallsTo(number, numberPresentation)
+        && !PhoneNumberHelper.isSipNumber(number)
+        && !isBlocked
+        && !isSpam
+        && !callLogCache.isVoicemailNumber(accountHandle, number);
+  }
+
+  /** Swipe right: the same voice call the entry's call button places. */
+  @Override
+  public void onSwipeCall() {
+    CallLogAsyncTaskUtil.markCallAsRead(context, callIds);
+    final IntentProvider provider;
+    if (callLogCache.isVoicemailNumber(accountHandle, number)) {
+      provider = IntentProvider.getReturnVoicemailCallIntentProvider();
+    } else if (canSupportAssistedDialing()) {
+      provider =
+          IntentProvider.getAssistedDialIntentProvider(
+              number + postDialDigits, context, context.getSystemService(TelephonyManager.class));
+    } else {
+      provider = IntentProvider.getReturnCallIntentProvider(number + postDialDigits);
+    }
+    final Intent intent = provider.getClickIntent(context);
+    if (intent != null) {
+      DialerUtils.startActivityWithErrorToast(context, intent);
+    }
+  }
+
+  /** Swipe left: the entry's "Send a message" action. */
+  @Override
+  public void onSwipeMessage() {
+    DialerUtils.startActivityWithErrorToast(
+        context, IntentProvider.getSendSmsIntentProvider(number).getClickIntent(context));
   }
 
   @Override

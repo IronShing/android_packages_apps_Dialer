@@ -35,4 +35,9 @@
 
   <!-- Message displayed when there is no application available to handle the add contact menu option. [CHAR LIMIT=NONE] -->
   <string name="add_contact_not_available">No contacts app available</string>
+
+  <!-- Swipe actions on Recents / Contacts entries (swipe right = call, left = message) -->
+  <string name="swipe_action_call">Call</string>
+  <string name="swipe_action_message">Message</string>
+  <string name="swipe_no_phone_number">No phone number</string>
 </resources>
