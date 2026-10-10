@@ -87,6 +87,11 @@ final class ContactViewHolder extends RecyclerView.ViewHolder
   }
 
   @Override
+  public View getSwipeView() {
+    return itemView.findViewById(R.id.click_target);
+  }
+
+  @Override
   public boolean canSwipeCall() {
     return contactId > 0;
   }

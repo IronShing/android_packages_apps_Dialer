@@ -46,6 +46,15 @@ public final class SwipeToActHelper extends ItemTouchHelper.SimpleCallback {
     void onSwipeCall();
 
     void onSwipeMessage();
+
+    /**
+     * The part of the row that slides. Defaults to the whole row; rows that carry a section
+     * header (the call log's "Today" / "Yesterday", the contacts' letter) return the entry below
+     * it so the header stays put.
+     */
+    default View getSwipeView() {
+      return null;
+    }
   }
 
   private static final float THRESHOLD = 0.4f;
@@ -119,10 +128,22 @@ public final class SwipeToActHelper extends ItemTouchHelper.SimpleCallback {
     }
   }
 
+  private static View swipeView(RecyclerView.ViewHolder holder) {
+    View view = holder instanceof Target ? ((Target) holder).getSwipeView() : null;
+    return view != null ? view : holder.itemView;
+  }
+
+  @Override
+  public void onSelectedChanged(RecyclerView.ViewHolder holder, int actionState) {
+    if (holder != null) {
+      getDefaultUIUtil().onSelected(swipeView(holder));
+    }
+  }
+
   @Override
   public void clearView(
       @NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
-    super.clearView(recyclerView, holder);
+    getDefaultUIUtil().clearView(swipeView(holder));
     if (holder == armedHolder) {
       armedHolder = null;
       armed = false;
@@ -138,27 +159,32 @@ public final class SwipeToActHelper extends ItemTouchHelper.SimpleCallback {
       float dY,
       int actionState,
       boolean isCurrentlyActive) {
+    View view = swipeView(holder);
     if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX != 0) {
       View item = holder.itemView;
+      // The sliding part's bounds in RecyclerView coordinates (it may be nested in the row).
+      int top = item.getTop() + view.getTop();
+      int bottom = top + view.getHeight();
+      int start = item.getLeft() + view.getLeft();
+      int end = start + view.getWidth();
       boolean call = dX > 0;
       paint.setColor(call ? CALL_COLOR : MESSAGE_COLOR);
-      float left = call ? item.getLeft() : item.getRight() + dX;
-      float right = call ? item.getLeft() + dX : item.getRight();
-      c.drawRect(left, item.getTop(), right, item.getBottom(), paint);
+      float left = call ? start : end + dX;
+      float right = call ? start + dX : end;
+      c.drawRect(left, top, right, bottom, paint);
 
       Drawable icon = call ? callIcon : messageIcon;
       int size = icon.getIntrinsicWidth();
-      int top = item.getTop() + (item.getHeight() - size) / 2;
-      int iconLeft =
-          call ? item.getLeft() + iconMargin : item.getRight() - iconMargin - size;
-      icon.setBounds(iconLeft, top, iconLeft + size, top + size);
+      int iconTop = top + (bottom - top - size) / 2;
+      int iconLeft = call ? start + iconMargin : end - iconMargin - size;
+      icon.setBounds(iconLeft, iconTop, iconLeft + size, iconTop + size);
       c.save();
-      c.clipRect(left, item.getTop(), right, item.getBottom());
+      c.clipRect(left, top, right, bottom);
       icon.draw(c);
       c.restore();
 
       if (isCurrentlyActive) {
-        boolean past = Math.abs(dX) >= item.getWidth() * THRESHOLD;
+        boolean past = Math.abs(dX) >= view.getWidth() * THRESHOLD;
         if (holder != armedHolder) {
           armedHolder = holder;
           armed = false;
@@ -171,6 +197,19 @@ public final class SwipeToActHelper extends ItemTouchHelper.SimpleCallback {
         }
       }
     }
-    super.onChildDraw(c, recyclerView, holder, dX, dY, actionState, isCurrentlyActive);
+    getDefaultUIUtil().onDraw(c, recyclerView, view, dX, dY, actionState, isCurrentlyActive);
+  }
+
+  @Override
+  public void onChildDrawOver(
+      @NonNull Canvas c,
+      @NonNull RecyclerView recyclerView,
+      RecyclerView.ViewHolder holder,
+      float dX,
+      float dY,
+      int actionState,
+      boolean isCurrentlyActive) {
+    getDefaultUIUtil()
+        .onDrawOver(c, recyclerView, swipeView(holder), dX, dY, actionState, isCurrentlyActive);
   }
 }
