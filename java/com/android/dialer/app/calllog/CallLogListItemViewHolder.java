@@ -816,6 +816,11 @@ public final class CallLogListItemViewHolder extends RecyclerView.ViewHolder
   }
 
   @Override
+  public View getSwipeView() {
+    return callLogEntryView;
+  }
+
+  @Override
   public boolean canSwipeCall() {
     return PhoneNumberHelper.canPlaceCallsTo(number, numberPresentation);
   }
