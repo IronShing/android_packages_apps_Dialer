@@ -199,6 +199,11 @@ public class CallRecorderService extends Service {
 
   @Override
   public void onDestroy() {
+    // NX809J: never leave a recorder running in a destroyed instance.
+    if (mMediaRecorder != null) {
+      Log.w(TAG, "Destroyed while recording, stopping");
+      stopRecordingInternal();
+    }
     super.onDestroy();
     if (DBG) Log.d(TAG, "Destroying CallRecorderService");
   }

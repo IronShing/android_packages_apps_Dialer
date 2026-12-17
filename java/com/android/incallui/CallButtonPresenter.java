@@ -70,6 +70,8 @@ public class CallButtonPresenter
         DialerCallListener {
 
   private static final String KEY_RECORDING_WARNING_PRESENTED = "recording_warning_presented";
+  // NX809J: Hold taps this soon after the call connects are treated as accidental.
+  private static final long HOLD_GUARD_AFTER_CONNECT_MS = 3000;
   // NX809J: auto call recording preference key (default on).
 
   private final Context context;
@@ -265,6 +267,18 @@ public class CallButtonPresenter
       return;
     }
     if (checked) {
+      // NX809J: right after answering, the phone is still on its way to the ear and the
+      // proximity sensor has not blanked the screen yet, so a cheek or palm lands on Hold.
+      // Ignore Hold taps for the first seconds of a call.
+      long connectTime = call.getConnectTimeMillis();
+      if (connectTime > 0
+          && System.currentTimeMillis() - connectTime < HOLD_GUARD_AFTER_CONNECT_MS) {
+        LogUtil.i("CallButtonPresenter", "ignoring Hold tap right after the call connected");
+        if (inCallButtonUi != null) {
+          inCallButtonUi.setHold(false);
+        }
+        return;
+      }
       LogUtil.i("CallButtonPresenter", "putting the call on hold: " + call);
       call.hold();
     } else {

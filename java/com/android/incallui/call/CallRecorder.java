@@ -125,7 +125,15 @@ public class CallRecorder implements CallList.Listener {
 
   private void uninitialize() {
     if (initialized) {
+      // NX809J: unbinding destroys the service, but onServiceDisconnected only fires if it
+      // crashes. Keeping the stale binder let the next call's auto-record start on the dead
+      // instance before the new one bound; that recorder was never stopped and kept writing
+      // silence until the process died. Stop anything still running and drop the reference.
+      if (isRecording()) {
+        finishRecording();
+      }
       context.unbindService(connection);
+      service = null;
       initialized = false;
     }
   }

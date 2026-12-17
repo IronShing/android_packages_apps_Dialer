@@ -738,6 +738,14 @@ public class InCallPresenter implements CallList.Listener, AudioModeProvider.Aud
     }
     Trace.endSection();
 
+    // NX809J: StatusBarNotifier only listens to state changes, which normally arrive with the
+    // next call update. For a call waiting behind an active call Telecom has usually sent that
+    // update already, so nothing posts the incoming (full-screen) notification and, with the
+    // in-call screen in the background, the user never sees the call. Post it now.
+    if (statusBarNotifier != null) {
+      statusBarNotifier.updateNotification();
+    }
+
     Trace.beginSection("onPrimaryCallStateChanged");
     if (inCallActivity != null) {
       // Re-evaluate which fragment is being shown.
